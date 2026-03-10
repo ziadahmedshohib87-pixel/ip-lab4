@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>To Do List</title>
+
+<style>
+body{
+  font-family: Arial;
+  background: #0b3d91;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+}
+
+.container{
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  width: 500px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  text-align: center;
+}
+
+h2{
+  color: #0b3d91;
+}
+
+input{
+  width: 65%;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button{
+  padding: 8px 12px;
+  margin: 4px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #1e90ff;
+  color: white;
+}
+
+button:hover{
+  background: #187bcd;
+}
+
+.controls{
+  margin-top: 10px;
+}
+
+ul{
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+li{
+  background: #f1f5ff;
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: 0.3s;
+}
+
+li.completed{
+  text-decoration: line-through;
+  color: gray;
+  background: #d6e4ff;
+}
+
+li.fade{
+  opacity: 0;
+  transform: translateX(40px);
+}
+
+.taskText{
+  cursor: pointer;
+}
+
+.time{
+  font-size: 11px;
+  color: #777;
+  margin-left: 10px;
+}
+
+.iconBtn{
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.iconBtn:hover{
+  transform: scale(1.2);
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>To Do List</h2>
+
+<input id="taskInput" placeholder="Enter task">
+<button id="addBtn">Add</button>
+
+<div class="controls">
+Filter:
+<button onclick="app.setFilter('all')">All</button>
+<button onclick="app.setFilter('completed')">Completed</button>
+<button onclick="app.setFilter('incomplete')">Incomplete</button>
+</div>
+
+<div class="controls">
+Sort:
+<button onclick="app.setSort('time')">By Time</button>
+<button onclick="app.setSort('alpha')">Alphabetical</button>
+</div>
+
+<ul id="taskList"></ul>
+
+</div>
+
+<script>
+class Task {
+  constructor(text){
+    this.text = text;
+    this.completed = false;
+    this.time = new Date().toLocaleString();
+  }
+}
+
+class ToDoList {
+  constructor(){
+    this.tasks = [];
+    this.filter = "all";
+    this.sort = "time";
+    this.load();
+    this.render();
+  }
+
+  save(){
+    localStorage.setItem("tasks", JSON.stringify(this.tasks));
+  }
+
+  load(){
+    let data = localStorage.getItem("tasks");
+    if(data) this.tasks = JSON.parse(data);
+  }
+
+  add(text){
+    this.tasks.push(new Task(text));
+    this.save();
+    this.render();
+  }
+
+  toggle(index){
+    this.tasks[index].completed = !this.tasks[index].completed;
+    this.save();
+    this.render();
+  }
+
+  delete(index){
+    this.tasks.splice(index, 1);
+    this.save();
+    this.render();
+  }
+
+  edit(index){
+    let newName = prompt("Edit task", this.tasks[index].text);
+    if(newName){
+      this.tasks[index].text = newName;
+      this.save();
+      this.render();
+    }
+  }
+
+  setFilter(f){
+    this.filter = f;
+    this.render();
+  }
+
+  setSort(s){
+    this.sort = s;
+    this.render();
+  }
+
+  getFilteredTasks(){
+    let list = [...this.tasks];
+
+    if(this.filter === "completed") list = list.filter(t => t.completed);
+    if(this.filter === "incomplete") list = list.filter(t => !t.completed);
+    if(this.sort === "alpha") list.sort((a,b) => a.text.localeCompare(b.text));
+
+    return list;
+  }
+
+  render(){
+    let list = document.getElementById("taskList");
+    list.innerHTML = "";
+
+    this.getFilteredTasks().forEach((task, i) => {
+      let li = document.createElement("li");
+      if(task.completed) li.classList.add("completed");
+
+      li.innerHTML = `
+        <span class="taskText" onclick="app.toggle(${i})">
+          ${task.text}
+          <span class="time">${task.time}</span>
+        </span>
+        <div>
+          <button class="iconBtn" onclick="app.edit(${i})">✏️</button>
+          <button class="iconBtn" onclick="app.delete(${i})">🗑️</button>
+        </div>
+      `;
+      list.appendChild(li);
+    });
+  }
+}
+
+let app = new ToDoList();
+
+document.getElementById("addBtn").onclick = () => {
+  let input = document.getElementById("taskInput");
+  let text = input.value.trim();
+  if(text){
+    app.add(text);
+    input.value = "";
+  }
+}
+</script>
+
+</body>
+</html>
